@@ -5,6 +5,10 @@ services:
       - "3000:3000"
     environment:
       DATABASE_URL: postgresql://postgres:postgres@db:5432/flags?schema=public
+      # RAG: reach Ollama running on the host machine (inside the container, localhost is the container itself).
+      AI_BASE_URL: http://host.docker.internal:11434/v1
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     env_file:
       - .env
     depends_on:
@@ -12,7 +16,8 @@ services:
         condition: service_healthy
 
   db:
-    image: postgres:16-alpine
+    # Postgres 16 with the pgvector extension (needed for the RAG embedding column).
+    image: pgvector/pgvector:pg16
     restart: always
     environment:
       POSTGRES_USER: postgres

@@ -1,31 +1,26 @@
 "use client";
 
-import { useState } from "react";
 import { Zap, PowerOff } from "lucide-react";
 
+// On/off toggle + rollout slider. State lives in FlagStateEditor (one Save per environment).
 type FlagStateControlsProps = {
-  environmentId: string;
-  initialEnabled: boolean;
-  initialRolloutPercent: number;
+  enabled: boolean;
+  rollout: number;
+  onEnabledChange: (enabled: boolean) => void;
+  onRolloutChange: (rollout: number) => void;
 };
 
 export default function FlagStateControls({
-  environmentId,
-  initialEnabled,
-  initialRolloutPercent,
+  enabled,
+  rollout,
+  onEnabledChange,
+  onRolloutChange,
 }: FlagStateControlsProps) {
-  const [enabled, setEnabled] = useState(initialEnabled);
-  const [rollout, setRollout] = useState(initialRolloutPercent);
-
   return (
     <div className="flex flex-col gap-5">
-      <input type="hidden" name="environmentId" value={environmentId} />
-      <input type="hidden" name="enabled" value={enabled ? "on" : ""} />
-      <input type="hidden" name="rolloutPercent" value={rollout} />
-
       <button
         type="button"
-        onClick={() => setEnabled(!enabled)}
+        onClick={() => onEnabledChange(!enabled)}
         className="flex items-center gap-2 self-start px-4 py-2 rounded-full text-sm font-medium transition-all"
         style={{
           background: enabled ? "rgba(62, 207, 142, 0.12)" : "rgba(240, 100, 100, 0.1)",
@@ -49,7 +44,7 @@ export default function FlagStateControls({
           min={0}
           max={100}
           value={rollout}
-          onChange={(e) => setRollout(Number(e.target.value))}
+          onChange={(e) => onRolloutChange(Number(e.target.value))}
           className="w-full accent-[var(--signal-amber)]"
         />
       </div>
