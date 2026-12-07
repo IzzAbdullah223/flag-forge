@@ -110,12 +110,18 @@ model AuditLog {
   targetId   String
   before     Json?
   after      Json?
+  reason     String?
+  chunkText  String?
   createdAt  DateTime @default(now())
+
+  embedding Unsupported("vector(1024)")?
 
   projectId String
   project   Project @relation(fields: [projectId], references: [id])
   userId    String
   user      User    @relation(fields: [userId], references: [id])
+
+  @@index([projectId])
 }
 
 enum Role {

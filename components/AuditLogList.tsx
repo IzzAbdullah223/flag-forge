@@ -4,6 +4,7 @@ type AuditLogEntry = {
   id: string;
   action: string;
   targetType: string;
+  reason: string | null;
   createdAt: Date;
   user: { name: string; email: string };
 };
@@ -51,6 +52,9 @@ export default function AuditLogList({ entries }: AuditLogListProps) {
                 <span className="text-[var(--text-muted)]"> {formatAction(entry.action).toLowerCase()}</span>
               </p>
               <p className="font-mono-key text-xs text-[var(--text-muted)] mt-0.5">{entry.targetType}</p>
+              {entry.reason && (
+                <p className="text-sm italic mt-1">&ldquo;{entry.reason}&rdquo;</p>
+              )}
               <p className="text-xs text-[var(--text-muted)] mt-0.5">{timeAgo(entry.createdAt)}</p>
             </div>
           ))}

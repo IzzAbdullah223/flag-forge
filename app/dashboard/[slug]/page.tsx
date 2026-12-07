@@ -10,6 +10,7 @@ import { Server, KeyRound, Flag as FlagIcon, Plus, ArrowRight } from "lucide-rea
 import ApiKeyDisplay from "@/components/ApiKeyDisplay";
 import DeleteProjectButton from "@/components/DeleteProjectButton";
 import AuditLogList from "@/components/AuditLogList";
+import AskAuditLog from "@/components/AskAuditLog";
 import { deleteEnvironment } from "@/actions/environments";
 import { deleteFlag } from "@/actions/flags";
 import { deleteApiKey } from "@/actions/apiKeys";
@@ -274,7 +275,8 @@ return (
         </section>
       </div>
 
-      <aside className="w-72 shrink-0">
+      <aside className="w-80 shrink-0 space-y-10">
+        <AskAuditLog projectSlug={project.slug} />
         <AuditLogList entries={auditLogs} />
       </aside>
     </div>

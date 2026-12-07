@@ -42,3 +42,6 @@ next-env.d.ts
 
 /generated
 
+
+# private Claude Code notes
+CLAUDE.md

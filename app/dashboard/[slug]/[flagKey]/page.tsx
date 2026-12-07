@@ -1,10 +1,8 @@
 import { getCurrentUser } from "@/lib/auth";
 import prisma from "@/lib/db";
-import { getOrCreateFlagState, updateFlagState } from "@/actions/flagStates";
-import { revalidatePath } from "next/cache";
+import { getOrCreateFlagState } from "@/actions/flagStates";
 import { notFound } from "next/navigation";
-import RulesEditor from "@/components/RulesEditor";
-import FlagStateControls from "@/components/FlagStateControls";
+import FlagStateEditor from "@/components/FlagStateEditor";
 import { RuleGroup } from "@/lib/evaluation/rules";
 
 export const dynamic = "force-dynamic";
@@ -40,16 +38,6 @@ export default async function FlagPage({ params }: FlagPageProps) {
     project.environments.map((env) => getOrCreateFlagState(flag!.id, env.id))
   );
 
-  async function updateFlagStateFromForm(formData: FormData) {
-    "use server";
-    const environmentId = String(formData.get("environmentId") ?? "");
-    const enabled = formData.get("enabled") === "on";
-    const rolloutPercent = Number(formData.get("rolloutPercent") ?? 0);
-
-    await updateFlagState(flag!.id, environmentId, { enabled, rolloutPercent });
-    revalidatePath(`/dashboard/${slug}/${flagKey}`);
-  }
-
   return (
     <div>
       <div className="mb-10">
@@ -75,25 +63,13 @@ export default async function FlagPage({ params }: FlagPageProps) {
                 <p className="font-mono-key text-xs text-[var(--text-muted)]">{env.key}</p>
               </div>
 
-              <form action={updateFlagStateFromForm} className="px-6 py-6 border-b border-[var(--border)]">
-                <div className="flex items-end justify-between gap-8">
-                  <FlagStateControls
-                    environmentId={env.id}
-                    initialEnabled={state.enabled}
-                    initialRolloutPercent={state.rolloutPercent}
-                  />
-                  <button
-                    type="submit"
-                    className="text-sm px-5 py-2 rounded-md bg-[var(--signal-green)] text-black font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
-                  >
-                    Save
-                  </button>
-                </div>
-              </form>
-
-              <div className="px-6 py-6">
-                <RulesEditor flagId={flag.id} environmentId={env.id} initialRules={rules} />
-              </div>
+              <FlagStateEditor
+                flagId={flag.id}
+                environmentId={env.id}
+                initialEnabled={state.enabled}
+                initialRolloutPercent={state.rolloutPercent}
+                initialRules={rules}
+              />
             </div>
           );
         })}
