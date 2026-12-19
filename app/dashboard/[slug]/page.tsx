@@ -11,6 +11,7 @@ import ApiKeyDisplay from "@/components/ApiKeyDisplay";
 import DeleteProjectButton from "@/components/DeleteProjectButton";
 import AuditLogList from "@/components/AuditLogList";
 import AskAuditLog from "@/components/AskAuditLog";
+import { countUnsearchableEntries } from "@/lib/rag/searchAuditLog";
 import { deleteEnvironment } from "@/actions/environments";
 import { deleteFlag } from "@/actions/flags";
 import { deleteApiKey } from "@/actions/apiKeys";
@@ -49,6 +50,8 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   orderBy: { createdAt: "desc" },
   take: 10,
 });
+
+  const unsearchableCount = await countUnsearchableEntries(project.id);
 
   async function createEnvironmentFromForm(formData: FormData) {
     "use server";
@@ -276,7 +279,7 @@ return (
       </div>
 
       <aside className="w-80 shrink-0 space-y-10">
-        <AskAuditLog projectSlug={project.slug} />
+        <AskAuditLog projectSlug={project.slug} unsearchableCount={unsearchableCount} />
         <AuditLogList entries={auditLogs} />
       </aside>
     </div>

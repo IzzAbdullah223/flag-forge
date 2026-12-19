@@ -10,9 +10,14 @@ import { Sparkles, Send } from "lucide-react";
 type Source = { label: number; id: string; text: string; createdAt: string };
 type AskResult = { answer: string; sources: Source[] };
 
-const EXAMPLES = ["Why was a flag turned off in production?", "What changed recently and why?"];
+const EXAMPLES = ["Why was a flag turned off in production?", "Why was a rollout reduced?"];
 
-export default function AskAuditLog({ projectSlug }: { projectSlug: string }) {
+type AskAuditLogProps = {
+  projectSlug: string;
+  unsearchableCount: number; // entries with no usable vector: search can't find them
+};
+
+export default function AskAuditLog({ projectSlug, unsearchableCount }: AskAuditLogProps) {
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<AskResult | null>(null);
@@ -90,13 +95,21 @@ export default function AskAuditLog({ projectSlug }: { projectSlug: string }) {
         </div>
       )}
 
+      {unsearchableCount > 0 && (
+        <p className="text-xs text-[var(--signal-amber)] mt-2">
+          {unsearchableCount === 1
+            ? "1 change isn't searchable yet."
+            : `${unsearchableCount} changes aren't searchable yet.`}
+        </p>
+      )}
+
       {loading && <p className="text-sm text-[var(--text-muted)] mt-3 animate-pulse">Searching the audit log…</p>}
 
       {error && <p className="text-sm text-[#F06464] mt-3">{error}</p>}
 
       {result && (
         <div className="mt-3 border border-[var(--border)] bg-[var(--panel)] rounded-lg p-4 text-sm">
-          <p className="leading-relaxed">
+          <p className="leading-relaxed whitespace-pre-line">
             <AnswerText text={result.answer} />
           </p>
 

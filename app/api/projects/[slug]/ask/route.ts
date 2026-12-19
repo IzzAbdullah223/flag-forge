@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { APICallError, RetryError } from "ai";
 import { z } from "zod";
 import prisma from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -49,6 +50,12 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/projects/[s
     });
   } catch (err) {
     console.error("Ask the audit log failed:", err);
-    return NextResponse.json({ error: "The AI assistant is not available right now." }, { status: 503 });
+
+    // The model server is down or out of quota
+    if (APICallError.isInstance(err) || RetryError.isInstance(err)) {
+      return NextResponse.json({ error: "The AI assistant is not available right now." }, { status: 503 });
+    }
+    // Anything else (database, wrong config) is a bug on our side
+    return NextResponse.json({ error: "Something went wrong." }, { status: 500 });
   }
 }

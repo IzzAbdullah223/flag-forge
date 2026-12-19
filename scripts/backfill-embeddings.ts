@@ -1,12 +1,12 @@
-// RAG backfill: embed every audit entry that has no vector yet
-// (entries from before this feature, or ones whose embedding failed at write time).
-// Safe to run any time; already-embedded entries are skipped.
+// RAG backfill: embed every audit entry that search can't see:
+// no vector yet (older than this feature, or embedding failed at write time),
+// or a vector from a different embedding model (after switching model or provider).
+// Safe to run any time; up-to-date entries are skipped.
 // Run: npx tsx --env-file=.env scripts/backfill-embeddings.ts
 //
-// --all re-embeds EVERY entry. Needed after switching embedding model or provider:
-// vectors from different models (or even the same model on different hardware) must not be mixed,
-// because distances are only meaningful between vectors made the same way.
+// --all re-embeds EVERY entry. Needed after changing the chunk text (describeAuditEntry.ts).
 import prisma from "../lib/db";
+import { EMBEDDING_MODEL_ID } from "../lib/ai/models";
 import { indexAuditEntry } from "../lib/rag/indexAuditEntry";
 
 async function main() {
@@ -14,9 +14,11 @@ async function main() {
   const missing = all
     ? await prisma.$queryRaw<{ id: string }[]>`SELECT "id" FROM "AuditLog" ORDER BY "createdAt"`
     : await prisma.$queryRaw<{ id: string }[]>`
-        SELECT "id" FROM "AuditLog" WHERE "embedding" IS NULL ORDER BY "createdAt"
+        SELECT "id" FROM "AuditLog"
+        WHERE "embedding" IS NULL OR "embeddingModel" IS DISTINCT FROM ${EMBEDDING_MODEL_ID}
+        ORDER BY "createdAt"
       `;
-  console.log(`${missing.length} audit entries to embed${all ? " (--all: re-embedding everything)" : " (missing an embedding)"}.\n`);
+  console.log(`${missing.length} audit entries to embed${all ? " (--all: re-embedding everything)" : " (no vector, or from another model)"}. Model: ${EMBEDDING_MODEL_ID}\n`);
 
   let ok = 0;
   for (const { id } of missing) {
