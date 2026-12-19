@@ -10,6 +10,12 @@ const STATE_OR_COUNT_QUESTION = /\b(currently|right now|now|at the moment|still|
 const STATE_OR_COUNT_NOTE =
   "Note: this is based only on the most relevant log entries. Check the flag page for its current state.";
 
+// Search ranks by meaning, not by date, so it can miss the newest entries.
+const TIME_QUESTION =
+  /\b(recent|recently|lately|latest|newest|today|yesterday|(last|past|this) (few|day|week|month|year)s?)\b/i;
+const TIME_NOTE =
+  "Note: search finds the most relevant entries, not the newest. See Recent Activity for the latest changes.";
+
 // Short and strict: small local models invent things when the rules are vague.
 const SYSTEM_PROMPT = `You answer questions about a software team's feature flag audit log.
 
@@ -36,9 +42,10 @@ export type AuditAnswer = {
 // RAG generation. SECURITY: the caller must check the user is a member of projectId first.
 export async function answerAuditQuestion(projectId: string, question: string): Promise<AuditAnswer> {
   // 1) Retrieve: top-k entries of THIS project, by meaning.
+  //    Keep the best match first: sorting by date was tried and made the eval worse (small models miss it).
   const retrieved = await searchAuditLog(projectId, question, TOP_K);
   if (retrieved.length === 0) {
-    return { answer: I_DONT_KNOW, sources: [], retrieved };
+    return { answer: withNotes(I_DONT_KNOW, question), sources: [], retrieved };
   }
 
   // 2) Augment: put the entries' TEXT (not vectors) in the prompt, numbered so the model can cite them.
@@ -47,15 +54,15 @@ export async function answerAuditQuestion(projectId: string, question: string): 
   // 3) Generate: temperature 0 = most predictable, least creative.
   const { text } = await generateText({
     model: chatModel,
-    system: SYSTEM_PROMPT,
+    instructions: SYSTEM_PROMPT,
     prompt: `Audit log entries:\n${context}\n\nQuestion: ${question}`,
     temperature: 0,
     maxOutputTokens: 300,
   });
 
-  const answer = text.trim();
+  const answer = text.trim().replace(/[\u2018\u2019]/g, "'"); // curly ’ → ' so the refusal check matches
   if (answer.includes(I_DONT_KNOW)) {
-    return { answer: I_DONT_KNOW, sources: [], retrieved };
+    return { answer: withNotes(I_DONT_KNOW, question), sources: [], retrieved };
   }
 
   // Map the [n] labels in the answer back to the real entries (ignoring any number we didn't give it).
@@ -64,13 +71,24 @@ export async function answerAuditQuestion(projectId: string, question: string): 
       .map((m) => Number(m[1]))
       .filter((n) => n >= 1 && n <= retrieved.length)
   );
+  // No valid source = nothing backs the answer up, so don't show it.
+  if (cited.size === 0) {
+    console.warn("RAG answer had no valid citation, refusing instead:", answer);
+    return { answer: withNotes(I_DONT_KNOW, question), sources: [], retrieved };
+  }
+
   const sources = [...cited]
     .sort((a, b) => a - b)
     .map((n) => ({ ...retrieved[n - 1], label: n }));
 
-  // RAG only sees the top-k entries, so it can't reliably say what's true NOW or count things.
-  // Added in code (not by the model) so it appears exactly when needed.
-  const note = STATE_OR_COUNT_QUESTION.test(question) ? `\n\n${STATE_OR_COUNT_NOTE}` : "";
+  return { answer: withNotes(answer, question), sources, retrieved };
+}
 
-  return { answer: answer + note, sources, retrieved };
+// RAG only sees the top-k entries, so it can't reliably say what's true NOW, count things, or find the newest.
+// Added in code (not by the model) so it appears exactly when needed.
+function withNotes(answer: string, question: string): string {
+  const notes: string[] = [];
+  if (STATE_OR_COUNT_QUESTION.test(question)) notes.push(STATE_OR_COUNT_NOTE);
+  if (TIME_QUESTION.test(question)) notes.push(TIME_NOTE);
+  return [answer, ...notes].join("\n\n");
 }

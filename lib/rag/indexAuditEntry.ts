@@ -1,5 +1,6 @@
 import prisma from "@/lib/db";
 import { embedDocument } from "@/lib/ai/embeddings";
+import { EMBEDDING_MODEL_ID } from "@/lib/ai/models";
 import { describeAuditEntry } from "./describeAuditEntry";
 
 // RAG indexing for ONE audit entry: build the chunk text, embed it, store both on the row.
@@ -34,7 +35,9 @@ export async function indexAuditEntry(auditLogId: string): Promise<string> {
   // pgvector accepts the text form '[0.1,0.2,...]' cast to ::vector.
   await prisma.$executeRaw`
     UPDATE "AuditLog"
-    SET "chunkText" = ${chunkText}, "embedding" = ${toVectorLiteral(embedding)}::vector
+    SET "chunkText" = ${chunkText},
+        "embedding" = ${toVectorLiteral(embedding)}::vector,
+        "embeddingModel" = ${EMBEDDING_MODEL_ID}
     WHERE "id" = ${auditLogId}
   `;
 

@@ -15,3 +15,6 @@ export const embeddingModel = provider.embeddingModel(
   process.env.AI_EMBEDDING_MODEL ?? "qwen3-embedding:0.6b"
 );
 export const EMBEDDING_DIMENSIONS = 1024;
+
+// Saved next to every vector, so search never mixes vectors from different models.
+export const EMBEDDING_MODEL_ID = embeddingModel.modelId;

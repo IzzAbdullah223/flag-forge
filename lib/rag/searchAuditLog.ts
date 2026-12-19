@@ -1,5 +1,6 @@
 import prisma from "@/lib/db";
 import { embedQuery } from "@/lib/ai/embeddings";
+import { EMBEDDING_MODEL_ID } from "@/lib/ai/models";
 import { toVectorLiteral } from "./indexAuditEntry";
 
 export type RetrievedEntry = {
@@ -23,13 +24,27 @@ export async function searchAuditLog(
 
   // <=> is pgvector's cosine distance. Exact search (no approximate index): the
   // projectId B-tree index narrows the rows to one project, then every row there is compared.
+  // Only vectors from the current embedding model count: distances between models are meaningless.
   return prisma.$queryRaw<RetrievedEntry[]>`
     SELECT "id", "chunkText", "createdAt",
            "embedding" <=> ${queryVector}::vector AS "distance"
     FROM "AuditLog"
     WHERE "projectId" = ${projectId}
       AND "embedding" IS NOT NULL
+      AND "embeddingModel" = ${EMBEDDING_MODEL_ID}
     ORDER BY "distance"
     LIMIT ${k}
   `;
+}
+
+// Entries search can't see: embedding failed, or the vector came from another model.
+// Shown in the UI so a failure is never silent. Fix: scripts/backfill-embeddings.ts
+export async function countUnsearchableEntries(projectId: string): Promise<number> {
+  const [row] = await prisma.$queryRaw<{ count: number }[]>`
+    SELECT count(*)::int AS "count"
+    FROM "AuditLog"
+    WHERE "projectId" = ${projectId}
+      AND ("embedding" IS NULL OR "embeddingModel" IS DISTINCT FROM ${EMBEDDING_MODEL_ID})
+  `;
+  return row.count;
 }

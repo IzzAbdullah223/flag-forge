@@ -114,7 +114,8 @@ model AuditLog {
   chunkText  String?
   createdAt  DateTime @default(now())
 
-  embedding Unsupported("vector(1024)")?
+  embedding      Unsupported("vector(1024)")?
+  embeddingModel String?
 
   projectId String
   project   Project @relation(fields: [projectId], references: [id])
