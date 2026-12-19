@@ -200,8 +200,4 @@ npx tsx --env-file=.env scripts/backfill-embeddings.ts
 docker compose up --build
 ```
 
-then open another terminal and run this 
-
-```bash
-docker compose exec app npx prisma migrate deploy
-```
+this starts the database, creates the tables, then starts the app on http://localhost:3000. it needs the same `.env` file as above. the AI assistant uses Ollama running on your machine
