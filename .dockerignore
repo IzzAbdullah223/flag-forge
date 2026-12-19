@@ -1,0 +1,11 @@
+# Secrets never go into the image: docker-compose passes .env when the container starts
+.env*
+CLAUDE.md
+
+# Rebuilt inside the image
+**/node_modules
+.next
+generated
+
+.git
+screenshots

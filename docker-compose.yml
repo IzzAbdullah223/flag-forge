@@ -14,6 +14,20 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  # Creates or updates the tables, then stops. The app starts after it.
+  migrate:
+    build:
+      context: .
+      target: builder
+    command: npx prisma migrate deploy
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/flags?schema=public
+    depends_on:
+      db:
+        condition: service_healthy
 
   db:
     # Postgres 16 with the pgvector extension (needed for the RAG embedding column).
