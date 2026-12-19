@@ -23,7 +23,7 @@ export function evaluateFlag(flagKey:string,flagState:FlagStateInput,user:UserCo
         return {flagKey, enabled:true, reason: 'RULE_MATCH'}
     }
 
-    const bucket = getBucket(String(user.id),flagKey);
+    const bucket = getBucket(String(user.userId),flagKey);
 
     if(bucket<flagState.rolloutPercent){
         return { flagKey, enabled:true, reason:'ROLLOUT'}
