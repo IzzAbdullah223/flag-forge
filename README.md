@@ -48,6 +48,10 @@ A feature flag platform for rolling out features gradually, targeting the right 
 
 Ask something like *"Why did we roll back the recommendation engine?"* and get a short answer built only from that project's audit log, with numbered sources. If the log doesn't have the answer, it says so instead of guessing.
 
+*"What happened with the Stripe problem on checkout?"* (demo data)
+
+![Ask the audit log](./screenshots/ask-audit-log.png)
+
 **when a flag is changed**
 
 1. the audit entry is turned into one readable sentence: who, which flag, which environment, what changed, and why
